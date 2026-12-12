@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { CATEGORIES } from '@/constants/categories';
-import { isBeforeToday } from '@/lib/dateUtils';
+import { isBeforeToday, parseLocalDateTime } from '@/lib/dateUtils';
 
 
 // Schema de validação para criação de eventos
@@ -44,7 +44,7 @@ export const eventFormSchema = z.object({
   time: z
     .string()
     .min(1, 'Selecione um horário')
-    .regex(/^([01]?[0-9]|2[0-3]):[0-5][0-9]$/, 'Horário inválido'),
+    .regex(/^([01]?[0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9](\.\d+)?)?$/, 'Horário inválido'),
 
   
   price: z
@@ -80,7 +80,7 @@ export const eventFormSchema = z.object({
 }).refine(
   (data) => {
     if (!data.date || !data.time) return true;
-    const target = new Date(`${data.date}T${data.time}:00`).getTime();
+    const target = parseLocalDateTime(data.date, data.time).getTime();
     // tolerância de 5 minutos para evitar rejeição por diferença de relógio
     return target > Date.now() - 5 * 60 * 1000;
   },
