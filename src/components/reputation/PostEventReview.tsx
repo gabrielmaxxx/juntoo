@@ -99,8 +99,7 @@ export const PostEventReview = ({
           reliability_rating: data.badges.includes('disappeared') ? 1 : overallRating,
           communication_rating: data.badges.includes('communicative') ? 5 : overallRating,
           safety_rating: overallRating,
-          overall_rating: overallRating,
-          comment: null,
+          comment: undefined,
         });
         points += 2;
       }
