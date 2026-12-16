@@ -14,7 +14,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import satori, { init as satoriInit } from "https://esm.sh/satori@0.10.13/wasm";
 import initYoga from "https://esm.sh/yoga-wasm-web@0.3.3";
 import { Resvg, initWasm } from "https://esm.sh/@resvg/resvg-wasm@2.6.2";
-import { React } from "https://esm.sh/react@18.3.1";
+import React from "https://esm.sh/react@18.3.1";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",

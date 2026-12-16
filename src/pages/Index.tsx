@@ -42,6 +42,7 @@ const Index = () => {
   const { privateCode, eventId: eventIdParam } = useParams<{ privateCode: string; eventId: string }>();
   const [showSplash, setShowSplash] = useState(true);
   const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
+  const [eventLoading, setEventLoading] = useState(false);
   const [showOnboarding, setShowOnboarding] = useState(false);
 
   // Check onboarding status when profile loads
@@ -56,8 +57,9 @@ const Index = () => {
   // Handle ?event=ID query param OR /eventos/:eventId path (from shared links)
   useEffect(() => {
     const eventId = eventIdParam || searchParams.get('event');
-    if (eventId && user) {
-      handleEventClickById(eventId);
+    if (eventId) {
+      setEventLoading(true);
+      handleEventClickById(eventId).finally(() => setEventLoading(false));
       // Remove the query param after processing (path stays as-is)
       if (searchParams.get('event')) {
         const newParams = new URLSearchParams(searchParams);
@@ -108,8 +110,8 @@ const Index = () => {
     setSelectedEvent(null);
   };
 
-  // Show loading while checking auth status
-  if (loading) {
+  // Show loading while checking auth status or opening a shared event
+  if (loading || (!user && eventLoading)) {
     return (
       <div className="min-h-dvh bg-gradient-to-br from-primary/20 to-secondary/20 flex items-center justify-center" role="status" aria-label="Carregando aplicação">
         <div className="text-center">
@@ -117,6 +119,15 @@ const Index = () => {
           <p className="text-sm text-muted-foreground">Carregando...</p>
           <LiveRegion message="Carregando aplicação, por favor aguarde." politeness="assertive" />
         </div>
+      </div>
+    );
+  }
+
+  // Public event links remain accessible without authentication; RLS hides private events.
+  if (!user && selectedEvent) {
+    return (
+      <div className="h-dvh bg-background">
+        <EventDetails event={selectedEvent} onBack={handleBack} />
       </div>
     );
   }
