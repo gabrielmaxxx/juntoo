@@ -33,13 +33,13 @@ async function ensureWasm() {
   wasmReady = true;
 }
 
-// Load a font (Inter — bundled via Google Fonts CSS lookup)
+// Use a static TrueType font: the renderer does not support variable fonts.
 let cachedFont: ArrayBuffer | null = null;
 async function loadFont(): Promise<ArrayBuffer> {
   if (cachedFont) return cachedFont;
-  // Use a reliable static font URL
-  const fontUrl = "https://github.com/google/fonts/raw/main/ofl/inter/Inter%5Bopsz%2Cwght%5D.ttf";
+  const fontUrl = "https://raw.githubusercontent.com/notofonts/noto-fonts/main/hinted/ttf/NotoSans/NotoSans-Regular.ttf";
   const res = await fetch(fontUrl);
+  if (!res.ok) throw new Error(`Font download failed: ${res.status}`);
   cachedFont = await res.arrayBuffer();
   return cachedFont;
 }
@@ -120,7 +120,7 @@ Deno.serve(async (req) => {
           flexDirection: "column",
           background: "linear-gradient(135deg, #0d9488 0%, #14b8a6 50%, #f97316 100%)",
           padding: "60px",
-          fontFamily: "Inter",
+          fontFamily: "Noto Sans",
           color: "white",
         },
       },
@@ -287,7 +287,7 @@ Deno.serve(async (req) => {
     const svg = await satori(tree as any, {
       width: 1200,
       height: 630,
-      fonts: [{ name: "Inter", data: fontData, weight: 400, style: "normal" }],
+      fonts: [{ name: "Noto Sans", data: fontData, weight: 400, style: "normal" }],
     });
 
     const resvg = new Resvg(svg, { fitTo: { mode: "width", value: 1200 } });
