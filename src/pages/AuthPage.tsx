@@ -337,8 +337,6 @@ export const AuthPage = () => {
             full_name: fullName,
             city: `${city}, ${selectedState}`,
             interests: selectedInterests,
-            ...(birthDate ? { birth_date: birthDate } : {}),
-
           });
 
         if (profileError) {

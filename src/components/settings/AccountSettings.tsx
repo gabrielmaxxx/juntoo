@@ -50,13 +50,15 @@ export const AccountSettings = ({ onBack }: AccountSettingsProps) => {
     if (!user) return;
 
     try {
-      const { data: profileData } = await supabase.from('profiles').select('*').eq('user_id', user.id).single();
+      const { data: profileData } = await supabase.from('profiles').select('id, user_id, full_name, avatar_url, city, interests, created_at, updated_at, user_number, account_type, verified, verification_level, business_verified, onboarding_completed, bio, username').eq('user_id', user.id).single();
+      const { data: privateProfileData } = await supabase.from('profile_private').select('birth_date, suspended_reason, suspended_at, updated_at').eq('user_id', user.id).maybeSingle();
       const { data: eventsData } = await supabase.from('event_participants').select('event_id').eq('user_id', user.id);
       const { data: friendsData } = await supabase.from('friendships').select('*').or(`user_id.eq.${user.id},friend_id.eq.${user.id}`);
 
       const exportData = {
         exportDate: new Date().toISOString(),
         profile: profileData,
+        privateProfile: privateProfileData,
         eventsParticipated: eventsData,
         friendships: friendsData,
         email: user.email,

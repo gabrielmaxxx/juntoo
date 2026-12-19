@@ -53,6 +53,7 @@ Deno.serve(async (req) => {
       updated_at: new Date().toISOString(),
     }).eq('user_id', user.id),
     admin.from('push_subscriptions').delete().eq('user_id', user.id),
+    admin.from('profile_private').delete().eq('user_id', user.id),
     admin.from('availability').delete().eq('user_id', user.id),
     admin.from('direct_messages').delete().eq('sender_id', user.id),
     admin.from('event_messages').delete().eq('user_id', user.id),

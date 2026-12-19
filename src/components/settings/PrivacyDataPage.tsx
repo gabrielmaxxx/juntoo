@@ -41,8 +41,9 @@ export const PrivacyDataPage = ({ onBack }: PrivacyDataPageProps) => {
     setExporting(true);
     try {
       const db = supabase as any;
-      const [profileRes, createdEventsRes, participatedEventsRes, reviewsGivenRes, consentsRes, ...extraRes] = await Promise.all([
+      const [profileRes, privateProfileRes, createdEventsRes, participatedEventsRes, reviewsGivenRes, consentsRes, ...extraRes] = await Promise.all([
         supabase.from('profiles').select('full_name, username, bio, city, interests, created_at, updated_at').eq('user_id', user.id).single(),
+        supabase.from('profile_private').select('birth_date, suspended_reason, suspended_at, updated_at').eq('user_id', user.id).maybeSingle(),
         supabase.from('events').select('id, title, category, date, time, location, city, state, created_at').eq('created_by', user.id).order('date', { ascending: false }),
         supabase.from('event_participants').select('joined_at, event_id, events(id, title, category, date, time, location, city, state)').eq('user_id', user.id),
         supabase.from('user_reviews').select('id, event_id, reviewed_user_id, respect_rating, punctuality_rating, reliability_rating, communication_rating, safety_rating, overall_rating, comment, created_at').eq('reviewer_user_id', user.id),

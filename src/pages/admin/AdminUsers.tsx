@@ -35,11 +35,16 @@ export default function AdminUsers() {
   const [eventsCount, setEventsCount] = useState(0);
   const [participations, setParticipations] = useState(0);
   const [trustScore, setTrustScore] = useState<number | null>(null);
+  const [privateStatus, setPrivateStatus] = useState<{ suspended_reason: string | null; suspended_at: string | null } | null>(null);
   const [actionReason, setActionReason] = useState('');
 
   const fetchUsers = async () => {
     setLoading(true);
-    let q = supabase.from('profiles').select('*').order('created_at', { ascending: false }).limit(100);
+    let q = supabase
+      .from('profiles')
+      .select('user_id, full_name, avatar_url, city, verified, business_verified, account_type, created_at')
+      .order('created_at', { ascending: false })
+      .limit(100);
     if (search) q = q.ilike('full_name', `%${search}%`);
     const { data } = await q;
     setUsers((data as UserRow[]) || []);

@@ -35,7 +35,7 @@ export const ProfilePage = () => {
   const [isEditingProfile, setIsEditingProfile] = useState(false);
   const [editedName, setEditedName] = useState(profile?.full_name || '');
   const [editedBio, setEditedBio] = useState(profile?.bio || '');
-  const [editedBirthDate, setEditedBirthDate] = useState((profile as any)?.birth_date || '');
+  const [editedBirthDate, setEditedBirthDate] = useState(profile?.birth_date || '');
 
   const [activeTab, setActiveTab] = useState('reputation');
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
@@ -53,7 +53,7 @@ export const ProfilePage = () => {
     }
     setEditedName(profile?.full_name || '');
     setEditedBio(profile?.bio || '');
-    setEditedBirthDate((profile as any)?.birth_date || '');
+    setEditedBirthDate(profile?.birth_date || '');
 
     
     if (profile?.interests && Array.isArray(profile.interests)) {

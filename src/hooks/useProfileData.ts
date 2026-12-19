@@ -199,14 +199,13 @@ export const useProfileData = () => {
   ) => {
     try {
       const location = selectedCity && selectedState ? `${selectedCity}, ${selectedState}` : profile?.city || null;
-      const updates: Record<string, any> = {
+      await updateProfile({
         full_name: editedName,
         city: location,
         interests: selectedInterests.length > 0 ? selectedInterests : null,
-      };
-      if (bio !== undefined) updates.bio = bio;
-      if (birthDate !== undefined) updates.birth_date = birthDate || null;
-      await updateProfile(updates);
+        ...(bio !== undefined ? { bio } : {}),
+        ...(birthDate !== undefined ? { birth_date: birthDate || null } : {}),
+      });
 
       // Regra de idade mínima: a suspensão é aplicada no banco; aqui apenas
       // comunicamos de forma reservada ao próprio usuário.
