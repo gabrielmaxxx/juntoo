@@ -6,4 +6,4 @@
 - Concluído: restaurar e testar a imagem social do perfil público (PNG, HTTP 200).
 - Pendente: teste autenticado na interface depende de sessão de uma conta do Supabase externo.
 - Pendente: teste com avaliações de evento privado depende de dados desse cenário, inexistentes atualmente.
-- Pendente: adaptar a rota antiga /user/:id para visitantes depende da decisão do usuário.
+- Encerrado: manter a rota antiga /user/:id como está, conforme decisão do usuário.
