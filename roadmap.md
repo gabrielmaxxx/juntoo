@@ -9,5 +9,7 @@
 - Encerrado: manter a rota antiga /user/:id como está, conforme decisão do usuário.
 - Concluído: criar profile_private, migrar 11 perfis com validação e remover os três campos sensíveis de profiles.
 - Concluído: adaptar bloqueio, suspensão por idade, cadastro e logs de moderação no banco, com testes transacionais.
-- Em andamento: atualizar todas as leituras e escritas do aplicativo e da exclusão de conta.
-- Pendente: executar testes de regressão, typecheck e validações finais de acesso.
+- Concluído: atualizar leituras/escritas do aplicativo, exportações e exclusão de profile_private; função de exclusão publicada e token inválido rejeitado com 401.
+- Concluído: 18 testes passaram e a compilação foi validada; cadastro anônimo conferido no navegador.
+- Concluído: testes transacionais de isolamento entre usuários, privilégios de colunas, suspensão aos 17 anos, bloqueio de criação de evento, logs sem nascimento e acesso de staff passaram, sem manter alterações nos dados reais.
+- Pendente: edição autenticada, novo cadastro real e exclusão completa pela interface dependem de uma sessão do Supabase externo; não foram executados.
