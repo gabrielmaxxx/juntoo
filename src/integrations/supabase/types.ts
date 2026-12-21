@@ -2102,6 +2102,10 @@ export type Database = {
         Returns: undefined
       }
       safe_uuid: { Args: { p_text: string }; Returns: string }
+      set_profile_suspension: {
+        Args: { p_reason: string; p_user_id: string }
+        Returns: undefined
+      }
       user_wants_notification:
         | { Args: { p_type: string; p_user_id: string }; Returns: boolean }
         | { Args: { p_type: string; p_user_id: string }; Returns: boolean }
