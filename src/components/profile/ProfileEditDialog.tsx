@@ -155,7 +155,7 @@ export const ProfileEditDialog = ({
               aria-invalid={!!errors.birth_date}
             />
             <p className="text-xs text-muted-foreground mt-1">
-              Não aparece no seu perfil. O Juntoo é apenas para maiores de 18 anos.
+              Guardada de forma privada, acessível apenas a você e à equipe de moderação. O Juntoo é apenas para maiores de 18 anos.
             </p>
             {errors.birth_date && (
               <p className="text-sm text-destructive mt-1" role="alert">{errors.birth_date}</p>

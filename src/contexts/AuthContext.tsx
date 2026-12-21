@@ -2,8 +2,9 @@ import { createContext, useContext, useState, useEffect, ReactNode, useCallback,
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { useQueryClient } from '@tanstack/react-query';
+import { PROFILE_COLUMNS, readOwnPrivateProfile, saveOwnProfile, type OwnPrivateProfile, type ProfileUpdate } from '@/lib/profileData';
 
-export interface UserProfile {
+export interface UserProfile extends Partial<OwnPrivateProfile> {
   id: string;
   user_id: string;
   full_name: string;
@@ -38,7 +39,7 @@ interface AuthContextType {
   isSuspended: boolean;
   isFeatureBlocked: (feature: string) => boolean;
   signOut: () => Promise<void>;
-  updateProfile: (updates: Partial<UserProfile>) => Promise<void>;
+  updateProfile: (updates: ProfileUpdate) => Promise<void>;
   refreshProfile: () => Promise<void>;
 }
 
@@ -67,9 +68,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const fetchProfile = useCallback(async (userId: string) => {
     setProfileLoading(true);
     try {
+      const privateData = await readOwnPrivateProfile(userId);
       const { data, error } = await supabase
         .from('profiles')
-        .select('*')
+        .select(PROFILE_COLUMNS)
         .eq('user_id', userId)
         .single();
 
@@ -79,7 +81,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       }
 
       if (data) {
-        setProfile(data);
+        setProfile({ ...data, ...privateData });
       } else {
         const { data: authUser } = await supabase.auth.getUser();
         if (authUser.user) {
@@ -94,11 +96,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           const { data: newProfile, error: insertError } = await supabase
             .from('profiles')
             .insert(basicProfile)
-            .select()
+            .select(PROFILE_COLUMNS)
             .single();
 
           if (!insertError && newProfile) {
-            setProfile(newProfile);
+            setProfile({ ...newProfile, ...privateData });
           }
         }
       }
@@ -152,7 +154,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, [fetchProfile, fetchRestrictions]);
 
   const isBanned = restrictions.some(r => r.restriction_type === 'restricted' && r.expires_at === null);
-  const isSuspended = restrictions.some(r => r.restriction_type === 'restricted');
+  const isSuspended = !!profile?.suspended_reason || restrictions.some(r => r.restriction_type === 'restricted');
   const isFeatureBlocked = useCallback((feature: string) => {
     return restrictions.some(r => r.restriction_type === `feature_block_${feature}`);
   }, [restrictions]);
@@ -183,25 +185,19 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     } catch {}
   };
 
-  const updateProfile = useCallback(async (updates: Partial<UserProfile>) => {
+  const updateProfile = useCallback(async (updates: ProfileUpdate) => {
     if (!user) return;
 
     try {
-      const { error } = await supabase
-        .from('profiles')
-        .update(updates)
-        .eq('user_id', user.id);
-
-      if (error) throw error;
-
-      setProfile(prev => prev ? { ...prev, ...updates } : null);
+      await saveOwnProfile(user.id, updates);
+      await fetchProfile(user.id);
       queryClient.invalidateQueries({ queryKey: ['profile'] });
       queryClient.invalidateQueries({ queryKey: ['events'] });
     } catch (error) {
       console.error('Error updating profile:', error);
       throw error;
     }
-  }, [user, queryClient]);
+  }, [user, queryClient, fetchProfile]);
 
   const refreshProfile = useCallback(async () => {
     if (user) {

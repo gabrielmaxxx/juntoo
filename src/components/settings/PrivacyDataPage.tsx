@@ -72,6 +72,7 @@ export const PrivacyDataPage = ({ onBack }: PrivacyDataPageProps) => {
       const exportData = {
         exportDate: new Date().toISOString(),
         perfil: profileRes.data,
+        dadosPrivados: privateProfileRes.data,
         interesses: profileRes.data?.interests || [],
         eventosCriados: createdEventsRes.data || [],
         eventosParticipados: participatedEventsRes.data || [],

@@ -132,6 +132,14 @@ export const ProfilePage = () => {
           </CardContent>
         </Card>
       )}
+      {profile?.suspended_reason && (
+        <Card className="mx-4 mt-4 border-destructive/30">
+          <CardContent className="p-4">
+            <h3 className="text-sm font-semibold text-destructive">Conta em análise</h3>
+            <p className="text-sm text-muted-foreground">Sua conta está suspensa e será revisada pela equipe. Esta informação é visível apenas para você e a moderação.</p>
+          </CardContent>
+        </Card>
+      )}
       <ProfileHeader
         displayName={displayName}
         displayAvatar={displayAvatar}

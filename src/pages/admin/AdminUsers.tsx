@@ -69,18 +69,21 @@ export default function AdminUsers() {
   const openDetail = async (u: UserRow) => {
     setSelected(u);
     setActionReason('');
-    const [p, r, e, ep, ts] = await Promise.all([
+    setPrivateStatus(null);
+    const [p, r, e, ep, ts, ps] = await Promise.all([
       supabase.from('user_penalties').select('*').eq('user_id', u.user_id).order('created_at', { ascending: false }),
       supabase.from('reports').select('*', { count: 'exact', head: true }).eq('reported_user_id', u.user_id),
       supabase.from('events').select('*', { count: 'exact', head: true }).eq('created_by', u.user_id),
       supabase.from('event_participants').select('*', { count: 'exact', head: true }).eq('user_id', u.user_id),
       supabase.from('user_trust_scores').select('score').eq('user_id', u.user_id).single(),
+      supabase.from('profile_private').select('suspended_reason, suspended_at').eq('user_id', u.user_id).maybeSingle(),
     ]);
     setPenalties(p.data || []);
     setReportsCount(r.count || 0);
     setEventsCount(e.count || 0);
     setParticipations(ep.count || 0);
     setTrustScore(ts.data?.score ?? null);
+    setPrivateStatus(ps.data ?? null);
   };
 
   const applyPenalty = async (type: string, duration?: number) => {
@@ -114,6 +117,7 @@ export default function AdminUsers() {
   };
 
   const getStatus = () => {
+    if (privateStatus?.suspended_reason) return { label: 'Suspenso', variant: 'destructive' as const };
     const activePenalty = penalties.find(p => p.is_active && (p.penalty_type === 'ban' || p.penalty_type === 'suspension'));
     if (activePenalty?.penalty_type === 'ban') return { label: 'Banido', variant: 'destructive' as const };
     if (activePenalty?.penalty_type === 'suspension') return { label: 'Suspenso', variant: 'default' as const };
