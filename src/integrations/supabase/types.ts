@@ -289,6 +289,34 @@ export type Database = {
         }
         Relationships: []
       }
+      deletion_audit: {
+        Row: {
+          completed_at: string | null
+          id: string
+          legal_hold: boolean
+          requested_at: string
+          status: string
+          user_hash: string
+        }
+        ComputedFields: never
+        Insert: {
+          completed_at?: string | null
+          id?: string
+          legal_hold?: boolean
+          requested_at?: string
+          status?: string
+          user_hash: string
+        }
+        Update: {
+          completed_at?: string | null
+          id?: string
+          legal_hold?: boolean
+          requested_at?: string
+          status?: string
+          user_hash?: string
+        }
+        Relationships: []
+      }
       direct_messages: {
         Row: {
           content: string
@@ -1416,6 +1444,7 @@ export type Database = {
           evidence_image_url: string | null
           id: string
           is_urgent: boolean
+          legal_hold: boolean
           reported_event_id: string | null
           reported_message_id: string | null
           reported_user_id: string | null
@@ -1433,6 +1462,7 @@ export type Database = {
           evidence_image_url?: string | null
           id?: string
           is_urgent?: boolean
+          legal_hold?: boolean
           reported_event_id?: string | null
           reported_message_id?: string | null
           reported_user_id?: string | null
@@ -1449,6 +1479,7 @@ export type Database = {
           evidence_image_url?: string | null
           id?: string
           is_urgent?: boolean
+          legal_hold?: boolean
           reported_event_id?: string | null
           reported_message_id?: string | null
           reported_user_id?: string | null
@@ -1619,10 +1650,12 @@ export type Database = {
           expires_at: string | null
           id: string
           is_active: boolean
+          legal_hold: boolean
           moderator_id: string
           penalty_type: string
           reason: string
           reputation_impact: number | null
+          revoked_at: string | null
           user_id: string
         }
         ComputedFields: never
@@ -1633,10 +1666,12 @@ export type Database = {
           expires_at?: string | null
           id?: string
           is_active?: boolean
+          legal_hold?: boolean
           moderator_id: string
           penalty_type: string
           reason: string
           reputation_impact?: number | null
+          revoked_at?: string | null
           user_id: string
         }
         Update: {
@@ -1646,10 +1681,12 @@ export type Database = {
           expires_at?: string | null
           id?: string
           is_active?: boolean
+          legal_hold?: boolean
           moderator_id?: string
           penalty_type?: string
           reason?: string
           reputation_impact?: number | null
+          revoked_at?: string | null
           user_id?: string
         }
         Relationships: []
@@ -1688,6 +1725,7 @@ export type Database = {
           expires_at: string | null
           id: string
           is_active: boolean
+          legal_hold: boolean
           reason: string | null
           restriction_type: string
           user_id: string
@@ -1698,6 +1736,7 @@ export type Database = {
           expires_at?: string | null
           id?: string
           is_active?: boolean
+          legal_hold?: boolean
           reason?: string | null
           restriction_type: string
           user_id: string
@@ -1707,6 +1746,7 @@ export type Database = {
           expires_at?: string | null
           id?: string
           is_active?: boolean
+          legal_hold?: boolean
           reason?: string | null
           restriction_type?: string
           user_id?: string
@@ -2096,6 +2136,10 @@ export type Database = {
       refresh_user_trust_score: {
         Args: { p_user_id: string }
         Returns: undefined
+      }
+      retention_deadline: {
+        Args: { p_ended_at: string; p_kind: string; p_legal_hold?: boolean }
+        Returns: string
       }
       revoke_penalty: {
         Args: { p_moderator_id: string; p_penalty_id: string }
