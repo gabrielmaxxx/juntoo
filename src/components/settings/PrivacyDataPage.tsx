@@ -98,7 +98,6 @@ export const PrivacyDataPage = ({ onBack }: PrivacyDataPageProps) => {
 
       logActivity('data_export', {
         type: 'lgpd_export',
-        lgpd_notification_to: 'privacidade@juntoo.com.br',
         timestamp: new Date().toISOString(),
       });
       toast({ title: 'Dados exportados', description: 'Seus dados foram baixados com sucesso.' });
@@ -119,7 +118,6 @@ export const PrivacyDataPage = ({ onBack }: PrivacyDataPageProps) => {
       return;
     }
 
-    logActivity('account_deleted_anonymized');
     toast({
       title: 'Conta excluída',
       description: 'Sua conta foi excluída. Seus dados pessoais foram removidos.',

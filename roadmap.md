@@ -1,5 +1,11 @@
 # Tarefas atuais
 
+- Concluído: revisar o pedido de exclusão LGPD e remover logs com IDs de usuário e simulação de notificação por e-mail.
+- Pendente: definir prazos legais de retenção, marcos de contagem e retenção da auditoria; aguarda resposta do titular do projeto.
+- Pendente: escolher garantia de falha entre SQL, Storage e Auth; aguarda aceite de etapas retomáveis ou exigência de reversão total.
+- Pendente: após essas decisões, implementar delete_user_data, deletion_audit, limpeza recursiva, retenção pseudonimizada e texto dos dois diálogos.
+- Pendente: testar exclusão completa e falhas com conta descartável; depende do novo fluxo e acesso administrativo ao Supabase externo.
+
 - Concluído: aplicar as duas restrições de leitura e testar perfis e avaliações anônimos.
 - Concluído: validar a leitura de avaliações com papel autenticado e identidade de participante no banco.
 - Concluído: restaurar a abertura anônima do link de evento público.

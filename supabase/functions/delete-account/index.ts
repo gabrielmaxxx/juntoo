@@ -76,8 +76,6 @@ Deno.serve(async (req) => {
     return errorResponse('Não foi possível concluir a exclusão. Tente novamente ou contate privacidade@juntoo.com.br.', 500);
   }
 
-  console.log(`[LGPD-NOTIFICATION] privacidade@juntoo.com.br - Solicitação de EXCLUSÃO recebida. Usuário: ${user.id} | Data: ${new Date().toISOString()}`);
-
   const { error: deleteError } = await admin.auth.admin.deleteUser(user.id, false);
 
   if (deleteError) {

@@ -56,8 +56,6 @@ serve(async (req) => {
       );
     }
 
-    console.log(`Generating image for category: ${category} by user: ${userData.user.id}`);
-
     // Create varied prompts based on category to avoid repetition
     const promptVariations: Record<string, string[]> = {
       'Esportes': [
