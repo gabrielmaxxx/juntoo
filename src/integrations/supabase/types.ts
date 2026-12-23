@@ -2264,7 +2264,6 @@ export type Database = {
         Args: { _conversation_id: string; _user_id: string }
         Returns: boolean
       }
-      is_deletion_pending: { Args: { p_user: string }; Returns: boolean }
       is_event_participant: {
         Args: { _event_id: string; _user_id: string }
         Returns: boolean

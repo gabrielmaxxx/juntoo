@@ -1,4 +1,7 @@
-import { getAuthUser, getServiceClient, corsHeaders, jsonResponse, errorResponse } from '../_shared/auth.ts';
+import { getAuthUser, getServiceClient, jsonResponse } from '../_shared/auth.ts';
+import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
+import { z } from 'npm:zod@3';
+import { clearPrefix, evidencePath, protectedHash, runDeletion } from './workflow.ts';
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -9,89 +12,57 @@ Deno.serve(async (req) => {
     return errorResponse('Método não permitido', 405);
   }
 
+  const reply = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
   const userOrError = await getAuthUser(req);
-  if (userOrError instanceof Response) return userOrError;
+  if (userOrError instanceof Response) return reply({ error: 'Entre na sua conta para solicitar a exclusão.' }, 401);
+  let body: unknown;
+  try { body = await req.json(); } catch { return reply({ error: 'Pedido inválido.' }, 400); }
+  if (!z.object({}).strict().safeParse(body).success) return reply({ error: 'Pedido inválido.' }, 400);
+  const secret = Deno.env.get('DELETION_HASH_SECRET');
+  if (!secret || !Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')) return reply({ error: 'A exclusão está temporariamente indisponível. Nenhum dado foi apagado.' }, 503);
   const user = userOrError;
   const admin = getServiceClient();
-
-  const anonymizedProfile = {
-    full_name: 'Usuário removido',
-    avatar_url: null,
-    bio: '',
-    username: null,
-    city: null,
-    interests: [],
-    onboarding_completed: false,
-    updated_at: new Date().toISOString(),
-  };
-
-  const { error: profileError } = await admin
-    .from('profiles')
-    .update(anonymizedProfile)
-    .eq('user_id', user.id);
-
-  if (profileError) {
-    console.error('Profile anonymization error:', profileError);
-    return errorResponse('Não foi possível anonimizar seus dados pessoais.', 500);
+  const lease = crypto.randomUUID();
+  let auditId: string | undefined;
+  const checked = async (operation: PromiseLike<{ error: unknown }>) => { const { error } = await operation; if (error) throw error; };
+  try {
+    const userHash = await protectedHash(user.id, secret);
+    const emailHash = await protectedHash((user.email || user.id).trim().toLowerCase(), secret);
+    const { data: job, error } = await admin.rpc('begin_user_deletion', { p_user_id: user.id, p_user_hash: userHash, p_email_hash: emailHash, p_lease: lease });
+    if (error) throw error;
+    if (job.completed) return reply({ completed: true, message: 'A exclusão já foi concluída.' });
+    auditId = job.audit_id;
+    await runDeletion(job.stage, {
+      storage: async () => {
+        for (const evidence of job.evidence) {
+          const source = evidencePath(evidence.source_path, Deno.env.get('SUPABASE_URL')!);
+          const { data, error: downloadError } = await admin.storage.from('report-evidence').download(source);
+          if (downloadError || !data) throw new Error('EVIDENCE_DOWNLOAD_FAILED');
+          await checked(admin.storage.from('retention-evidence').upload(evidence.object_path, data, { upsert: true, contentType: data.type || 'application/octet-stream' }));
+          await checked(admin.from('retained_evidence').update({ source_path: null }).eq('id', evidence.id));
+        }
+        for (const bucket of ['avatars', 'verification-documents', 'report-evidence']) await clearPrefix(admin.storage.from(bucket), user.id);
+        await checked(admin.from('deletion_jobs').update({ stage: 1 }).eq('user_id', user.id).eq('lease_id', lease));
+      },
+      sql: () => checked(admin.rpc('delete_user_data', { p_user_id: user.id })),
+      auth: async () => {
+        const existing = await admin.auth.admin.getUserById(user.id);
+        if (existing.error && existing.error.status !== 404) throw existing.error;
+        if (existing.data?.user) await checked(admin.auth.admin.deleteUser(user.id, false));
+      },
+      finish: () => checked(admin.rpc('finish_user_deletion', { p_user_id: user.id, p_lease: lease })),
+      fail: async () => {
+        await checked(admin.from('deletion_audit').update({ status: 'failed', completed_at: null }).eq('id', auditId!));
+        await checked(admin.from('deletion_jobs').update({ lease_id: null, lease_until: null }).eq('user_id', user.id).eq('lease_id', lease));
+      },
+    });
+    return reply({ completed: true, message: 'Conta excluída. Apenas os registros mínimos e as evidências temporárias previstos na política de retenção foram preservados.' });
+  } catch (error) {
+    const message = error && typeof error === 'object' && 'message' in error ? String(error.message) : '';
+    if (!auditId && !message.includes('DELETION_BUSY')) {
+      // Even a preflight refusal leaves a receipt, without an email or user ID.
+      await admin.from('deletion_audit').upsert({ user_hash: await protectedHash(user.id, secret), status: 'failed' }, { onConflict: 'user_hash', ignoreDuplicates: true });
+    }
+    return reply({ completed: false, error: message.includes('LEGAL_HOLD') ? 'Há uma ordem legal protegendo registros. A moderação precisa revisar sua solicitação antes de continuar.' : message.includes('DELETION_BUSY') ? 'Uma tentativa ainda está em andamento. Aguarde antes de tentar novamente.' : 'A exclusão não foi concluída. Tente novamente: o processo continuará das etapas já realizadas, sem restaurar arquivos apagados.' }, message.includes('LEGAL_HOLD') || message.includes('DELETION_BUSY') ? 409 : 500);
   }
-
-  // Registra o pedido como "em processamento" — só é concluído após todas as etapas
-  const { data: request } = await admin.from('user_data_requests').insert({
-    user_id: user.id,
-    request_type: 'deletion',
-    status: 'processing',
-  }).select('id').single();
-
-  const results = await Promise.all([
-    admin.from('privacy_preferences').update({
-      show_profile_public: false,
-      show_location: false,
-      allow_friend_requests: false,
-      allow_direct_messages: false,
-      show_events_participated: false,
-      show_online_status: false,
-      updated_at: new Date().toISOString(),
-    }).eq('user_id', user.id),
-    admin.from('push_subscriptions').delete().eq('user_id', user.id),
-    admin.from('profile_private').delete().eq('user_id', user.id),
-    admin.from('availability').delete().eq('user_id', user.id),
-    admin.from('direct_messages').delete().eq('sender_id', user.id),
-    admin.from('event_messages').delete().eq('user_id', user.id),
-    admin.from('community_messages').delete().eq('user_id', user.id),
-    admin.from('event_participants').delete().eq('user_id', user.id),
-    admin.from('pinned_events').delete().eq('user_id', user.id),
-    admin.from('friendships').delete().or(`user_id.eq.${user.id},friend_id.eq.${user.id}`),
-  ]);
-
-  // Remove arquivos pessoais do armazenamento (pasta {user_id}/)
-  const { data: files } = await admin.storage.from('avatars').list(user.id, { limit: 1000 });
-  if (files && files.length > 0) {
-    await admin.storage.from('avatars').remove(files.map((f) => `${user.id}/${f.name}`));
-  }
-
-  const failedStep = results.find((r) => r.error);
-  if (failedStep?.error) {
-    console.error('Deletion step error:', failedStep.error);
-    if (request?.id) await admin.from('user_data_requests').update({ status: 'failed' }).eq('id', request.id);
-    return errorResponse('Não foi possível concluir a exclusão. Tente novamente ou contate privacidade@juntoo.com.br.', 500);
-  }
-
-  const { error: deleteError } = await admin.auth.admin.deleteUser(user.id, false);
-
-  if (deleteError) {
-    console.error('Auth deletion error:', deleteError);
-    if (request?.id) await admin.from('user_data_requests').update({ status: 'failed' }).eq('id', request.id);
-    return errorResponse('Dados pessoais anonimizados, mas não foi possível remover a credencial de acesso automaticamente.', 500);
-  }
-
-  // Registro de auditoria sem dados pessoais (sobrevive à exclusão do usuário)
-  await admin.from('moderation_logs').insert({
-    admin_id: user.id,
-    action: 'account_deleted',
-    target_type: 'user',
-    target_id: user.id,
-    reason: 'Solicitação do titular (LGPD)',
-  });
-
-  return jsonResponse({ message: 'Sua conta foi excluída. Seus dados pessoais foram removidos.' });
 });

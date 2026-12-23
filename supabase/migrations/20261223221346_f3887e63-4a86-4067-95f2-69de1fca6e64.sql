@@ -1,0 +1,7 @@
+CREATE SCHEMA IF NOT EXISTS app_private;
+REVOKE ALL ON SCHEMA app_private FROM PUBLIC,anon;
+GRANT USAGE ON SCHEMA app_private TO authenticated,service_role;
+ALTER FUNCTION public.is_deletion_pending(uuid) SET SCHEMA app_private;
+CREATE OR REPLACE FUNCTION app_private.is_deletion_pending(p_user uuid) RETURNS boolean LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=public AS $$ BEGIN IF auth.uid() IS NOT NULL AND p_user IS DISTINCT FROM auth.uid() AND NOT public.is_staff(auth.uid()) AND NOT COALESCE(public.is_service_role(),false) THEN RETURN false; END IF; RETURN EXISTS(SELECT 1 FROM public.deletion_jobs WHERE user_id=p_user); END $$;
+REVOKE ALL ON FUNCTION app_private.is_deletion_pending(uuid) FROM PUBLIC,anon; GRANT EXECUTE ON FUNCTION app_private.is_deletion_pending(uuid) TO authenticated,service_role;
+CREATE OR REPLACE FUNCTION public.is_user_blocked(_uid uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $$ SELECT app_private.is_deletion_pending(_uid) OR EXISTS(SELECT 1 FROM public.profile_private WHERE user_id=_uid AND suspended_reason IS NOT NULL) OR EXISTS(SELECT 1 FROM public.user_restrictions WHERE user_id=_uid AND is_active AND restriction_type='restricted' AND (expires_at IS NULL OR expires_at>now())) $$;
