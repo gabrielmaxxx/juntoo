@@ -19,3 +19,6 @@
 - Concluído: 18 testes passaram e a compilação foi validada; cadastro anônimo conferido no navegador.
 - Concluído: testes transacionais de isolamento entre usuários, privilégios de colunas, suspensão aos 17 anos, bloqueio de criação de evento, logs sem nascimento e acesso de staff passaram, sem manter alterações nos dados reais.
 - Pendente: edição autenticada, novo cadastro real e exclusão completa pela interface dependem de uma sessão do Supabase externo; não foram executados.
+- Concluído: categorias graves definidas pelo usuário; golpes correspondem a fraude.
+- Concluído: tabela de comprovantes, cálculo de prazos, legal_hold e revoked_at aplicados com testes transacionais.
+- Em andamento: exclusão retomável, preservação temporária de evidências, descarte por prazo e comunicação dos dois diálogos.
