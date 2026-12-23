@@ -317,6 +317,51 @@ export type Database = {
         }
         Relationships: []
       }
+      deletion_jobs: {
+        Row: {
+          audit_id: string
+          created_at: string
+          email_hash: string
+          lease_id: string | null
+          lease_until: string | null
+          stage: number
+          updated_at: string
+          user_hash: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          audit_id: string
+          created_at?: string
+          email_hash: string
+          lease_id?: string | null
+          lease_until?: string | null
+          stage?: number
+          updated_at?: string
+          user_hash: string
+          user_id: string
+        }
+        Update: {
+          audit_id?: string
+          created_at?: string
+          email_hash?: string
+          lease_id?: string | null
+          lease_until?: string | null
+          stage?: number
+          updated_at?: string
+          user_hash?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deletion_jobs_audit_id_fkey"
+            columns: ["audit_id"]
+            isOneToOne: false
+            referencedRelation: "deletion_audit"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       direct_messages: {
         Row: {
           content: string
@@ -1506,6 +1551,91 @@ export type Database = {
           },
         ]
       }
+      retained_evidence: {
+        Row: {
+          case_id: string
+          content_text: string | null
+          created_at: string
+          expires_at: string | null
+          id: string
+          legal_hold: boolean
+          object_path: string | null
+          source_path: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          case_id: string
+          content_text?: string | null
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          legal_hold?: boolean
+          object_path?: string | null
+          source_path?: string | null
+          updated_at?: string
+        }
+        Update: {
+          case_id?: string
+          content_text?: string | null
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          legal_hold?: boolean
+          object_path?: string | null
+          source_path?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "retained_evidence_case_id_fkey"
+            columns: ["case_id"]
+            isOneToOne: true
+            referencedRelation: "retained_safety_records"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      retained_safety_records: {
+        Row: {
+          category: string
+          created_at: string
+          decided_at: string | null
+          decision: string
+          expires_at: string | null
+          id: string
+          legal_hold: boolean
+          source_id: string
+          subject_hash: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          category: string
+          created_at?: string
+          decided_at?: string | null
+          decision: string
+          expires_at?: string | null
+          id?: string
+          legal_hold?: boolean
+          source_id: string
+          subject_hash: string
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          decided_at?: string | null
+          decision?: string
+          expires_at?: string | null
+          id?: string
+          legal_hold?: boolean
+          source_id?: string
+          subject_hash?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       sponsored_events_log: {
         Row: {
           action: string
@@ -2014,6 +2144,15 @@ export type Database = {
         Args: { p_moderator_id: string; p_verification_id: string }
         Returns: undefined
       }
+      begin_user_deletion: {
+        Args: {
+          p_email_hash: string
+          p_lease: string
+          p_user_hash: string
+          p_user_id: string
+        }
+        Returns: Json
+      }
       calculate_reputation_score: { Args: { p_user_id: string }; Returns: Json }
       can_send_notification: { Args: { p_user_id: string }; Returns: boolean }
       check_and_grant_achievements: {
@@ -2024,9 +2163,14 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      delete_user_data: { Args: { p_user_id: string }; Returns: undefined }
       find_or_create_conversation: {
         Args: { other_user_id: string }
         Returns: string
+      }
+      finish_user_deletion: {
+        Args: { p_lease: string; p_user_id: string }
+        Returns: undefined
       }
       generate_private_code: {
         Args: Record<PropertyKey, never>
@@ -2120,6 +2264,7 @@ export type Database = {
         Args: { _conversation_id: string; _user_id: string }
         Returns: boolean
       }
+      is_deletion_pending: { Args: { p_user: string }; Returns: boolean }
       is_event_participant: {
         Args: { _event_id: string; _user_id: string }
         Returns: boolean
